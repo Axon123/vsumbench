@@ -21,7 +21,7 @@ For your own model, all you need is a class that maps a video to per-frame impor
 ```python
 from vsumbench import Bench
 
-bench = Bench(dataset="tvsum", splits="tvsum-canonical-5")
+bench = Bench(dataset="tvsum", splits="tvsum-canonical-5", gt_aggregation="mean")
 bench.register("mine", my_model)
 
 bench.run()  # → per-fold F1 under the shared protocol + run manifest
@@ -108,6 +108,7 @@ from vsumbench import Bench
 bench = Bench(
     dataset="tvsum",
     splits="tvsum-canonical-5",  # the lineage standard
+    gt_aggregation="mean",  # TVSum uses the mean across annotators
     metrics=("f1", "kendall_tau_gtscore", "spearman_rho_gtscore"),
     budgets=(0.15,),  # the lineage reports 15%
 )
@@ -163,7 +164,7 @@ The mapping (`video_id` → original filename / YouTube id / size / sha256) is c
 
 ### Making your numbers comparable
 
-- `gt_aggregation` defaults to `max` (the eccv16 original-paper convention). The KaiyangZhou/VASNet-lineage code hard-codes `avg` for TVSum — switch with `--gt-aggregation mean` when comparing against those tables.
+- With dataset flags, `vsumm eval` uses `mean` for TVSum and `max` for SumMe, matching PGL-SUM. Use `--gt-aggregation` to override the default. The Python API and `--config` use the `EvalConfig` default of `max` when the field is omitted.
 - Prefer canonical 5-fold splits and explicit budgets; both are recorded in the manifest.
 - Manifests record the git SHA (plus a dirty flag), the full config and data checksums — run from a clean tree so every number answers *which code, which protocol parameters, which data*.
 

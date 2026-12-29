@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `vsumm eval --dataset tvsum` defaults to mean aggregation across annotators, as in PGL-SUM. SumMe uses max. Explicit `--gt-aggregation` values take precedence.
+
 - **Data / licensing notice.** The bilingual READMEs now state that vsumbench ships code only (loaders, checksums, `video_id` mapping) and never bundles or redistributes TVSum/SumMe videos, annotations or the eccv16 h5; `vsumm download` / `download-media` fetch from the documented official sources into the user's machine, and users are responsible for the datasets' terms (academic/non-commercial restrictions may apply). The CLI prints a one-line pointer to `docs/design/raw-media.md` before downloading, and the PyPI long description (`readme = "README.md"`) carries the notice.
 
 ### Added

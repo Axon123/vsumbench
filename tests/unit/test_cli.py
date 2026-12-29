@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -12,6 +13,7 @@ from _synthetic import SyntheticSpec, write_eccv16_h5
 from vsumbench import __version__, cli
 from vsumbench.config import EvalConfig, RandomSplits
 from vsumbench.data._eccv16 import Eccv16Adapter
+from vsumbench.data.sources import SOURCES
 from vsumbench.registry import DATASETS
 
 _CLI_DATASET = "clisynth"
@@ -76,7 +78,7 @@ def test_download_fetches_from_mirror(tmp_path: Path, capsys: pytest.CaptureFixt
 
     import test_download as td
 
-    from vsumbench.data.sources import SOURCES, DatasetSpec, FileSpec
+    from vsumbench.data.sources import DatasetSpec, FileSpec
 
     with td.serve_paths({"m.tar": td._tar_bytes(td.FAKE_FILENAME, td.FAKE_BYTES)}) as base:
         SOURCES[td.FAKE_NAME] = DatasetSpec(
@@ -133,6 +135,47 @@ def test_eval_runs_and_prints_summary(
     assert "uniform" in captured.out
     manifests = list(out.rglob("manifest.json"))
     assert len(manifests) == 1
+
+
+@pytest.mark.parametrize(
+    ("dataset", "aggregation", "expected"),
+    [
+        ("tvsum", None, "mean"),
+        ("summe", None, "max"),
+        ("tvsum", "max", "max"),
+        ("summe", "mean", "mean"),
+        (_CLI_DATASET, None, "max"),
+    ],
+)
+def test_eval_records_effective_gt_aggregation(
+    dataset: str,
+    aggregation: str | None,
+    expected: str,
+    synth_root: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(DATASETS, "get", lambda name: Eccv16Adapter(name, "synth.h5"))
+    monkeypatch.delitem(SOURCES, dataset, raising=False)
+    out = tmp_path / "runs"
+    argv = [
+        "eval",
+        "--dataset",
+        dataset,
+        "--budgets",
+        "0.5",
+        "--data-root",
+        str(synth_root),
+        "--out",
+        str(out),
+    ]
+    if aggregation is not None:
+        argv.extend(["--gt-aggregation", aggregation])
+    assert cli.main(argv) == 0, capsys.readouterr().err
+    (manifest_path,) = out.rglob("manifest.json")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["config"]["gt_aggregation"] == expected
 
 
 def test_eval_unknown_dataset_fails_cleanly(

@@ -48,6 +48,8 @@
 | F1@K | `budgets` 元组；机器摘要预算随 K 变化，GT 摘要原样不动（谱系一致：GT 是人工标注，不存在"GT 预算"） | — |
 | score_normalization | 谱系在**选择前不归一化**预测分；VASNet 的 min-max 只作用于**训练目标**。字段保留给 M3 模型侧消费，作用位置以此为准 | none |
 
+通过参数运行 `vsumm eval --dataset ...` 时，命令行按 PGL-SUM 口径为 TVSum 选 `mean`、为 SumMe 选 `max`。显式 `--gt-aggregation` 优先，实际取值写入 manifest 的 `EvalConfig`。Python API 和 `--config` 按上表的 `EvalConfig` 默认值解析。
+
 ## 4. Kendall τ / Spearman ρ 的出处（非本谱系）
 
 六个仓库**均未**计算排序相关指标。τ 进入领域来自 eccv16 原论文（Zhang et al. 2016，Table 报告 τ 与 Spearman ρ），在**步空间**上比较预测分与 h5 `gtscore`。vsumbench 落地两条口径（`metrics/rank.py`，均 tie-corrected、取 scipy/MATLAB 口径：τ-b 与 average-rank Pearson ρ，NaN 约定一致）：

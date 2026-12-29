@@ -23,7 +23,7 @@ vsumm eval --model mine --dataset tvsum --splits tvsum-canonical-5
 ```python
 from vsumbench import Bench
 
-bench = Bench(dataset="tvsum", splits="tvsum-canonical-5")
+bench = Bench(dataset="tvsum", splits="tvsum-canonical-5", gt_aggregation="mean")
 bench.register("mine", my_model)
 
 bench.run()  # → 共享协议下的逐折 F1 + run manifest
@@ -110,6 +110,7 @@ from vsumbench import Bench
 bench = Bench(
     dataset="tvsum",
     splits="tvsum-canonical-5",  # 谱系标准
+    gt_aggregation="mean",  # TVSum 对标注者取平均
     metrics=("f1", "kendall_tau_gtscore", "spearman_rho_gtscore"),
     budgets=(0.15,),  # 谱系报告 15%
 )
@@ -165,7 +166,7 @@ paths = media_index("tvsum")  # 已安装视频的 {video_id: path}
 
 ### 让数字可比
 
-- `gt_aggregation` 默认 `max`（eccv16 原论文口径）。KaiyangZhou/VASNet 谱系代码对 TVSum 硬编码 `avg`——与那批论文的表对比时用 `--gt-aggregation mean` 切换。
+- 用数据集参数运行 `vsumm eval` 时，沿用 PGL-SUM 口径，TVSum 默认 `mean`，SumMe 默认 `max`。可用 `--gt-aggregation` 覆盖。Python API 和 `--config` 在省略该字段时使用 `EvalConfig` 的默认值 `max`。
 - 优先 canonical 5 折切分与显式预算；两者都会记入 manifest。
 - manifest 记录 git SHA（和 dirty 标志）、完整 config 与数据 checksum——在干净工作树上跑，每个数字才能回答「哪份代码、哪些协议参数、哪份数据」。
 

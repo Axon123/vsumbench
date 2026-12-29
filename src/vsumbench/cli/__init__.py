@@ -169,7 +169,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--gt-aggregation",
         choices=("max", "mean"),
         default=None,
-        help="cross-annotation aggregation (default: max)",
+        help="cross-annotation aggregation (default: mean for tvsum, max otherwise)",
     )
     evaluate.add_argument(
         "--data-root",
@@ -342,6 +342,9 @@ def _run_eval(args: argparse.Namespace) -> int:
                     file=sys.stderr,
                 )
                 return 2
+            gt_aggregation = args.gt_aggregation
+            if gt_aggregation is None:
+                gt_aggregation = "mean" if args.dataset == "tvsum" else "max"
             bench = Bench(
                 dataset=args.dataset,
                 model=args.model,
@@ -350,7 +353,7 @@ def _run_eval(args: argparse.Namespace) -> int:
                 budgets=args.budgets,
                 splits=_splits_spec(args),
                 seed=args.seed,
-                gt_aggregation=args.gt_aggregation,
+                gt_aggregation=gt_aggregation,
                 data_root=data_root,
             )
         result = bench.run(output_dir=args.out, report=print)
