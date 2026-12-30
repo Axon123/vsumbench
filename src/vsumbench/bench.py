@@ -36,7 +36,7 @@ from vsumbench.config import (
     TrainingConfig,
 )
 from vsumbench.data.download import ChecksumError, cache_dir, sha256_of
-from vsumbench.data.sources import SOURCES
+from vsumbench.data.sources import SOURCES, TVSUM_RATINGS
 from vsumbench.data.splits import CANONICAL_SPLIT_NAMES, build_splits
 from vsumbench.registry import DATASETS, MODELS, RANK_METRICS, SELECTORS, SUMMARY_METRICS
 from vsumbench.reporting.manifest import (
@@ -385,13 +385,17 @@ def _dataset_files(dataset: str, root: Path) -> tuple[ManifestFile, ...] | None:
     if spec is None:
         return None
     files: list[ManifestFile] = []
-    for file_spec in spec.files:
+    optional = (
+        (TVSUM_RATINGS,) if dataset == "tvsum" and (root / TVSUM_RATINGS.filename).exists() else ()
+    )
+    for file_spec in spec.files + optional:
         path = root / file_spec.filename
         digest = sha256_of(path)
         if digest != file_spec.sha256:
+            annotation_flag = " --annotations" if file_spec == TVSUM_RATINGS else ""
             raise ChecksumError(
                 f"{path} does not match its canonical sha256 — rerun "
-                f"`vsumm download {dataset}` or point data_root at a verified copy"
+                f"`vsumm download {dataset}{annotation_flag}` or point data_root at a verified copy"
             )
         files.append(
             ManifestFile(

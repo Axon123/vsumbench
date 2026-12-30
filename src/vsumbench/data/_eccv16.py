@@ -19,7 +19,8 @@ dataset             shape                    frame space
 
 ``picks`` is exactly ``range(0, n_frames, 15)`` in both canonical files;
 loaders keep it as data, never as an assumed constant. Neither file carries
-per-user importance scores, so :attr:`Video.user_scores` stays empty. The
+per-user importance scores. The TVSum adapter can attach the original ratings
+from a separate MAT file. The
 aggregated ``gtscore`` is loaded verbatim (present in both canonical files;
 a file without that key loads with ``gt_score=None``). ``video_name`` exists
 only in the SumMe file (25/25 groups, e.g. ``b'Air_Force_One'``); TVSum

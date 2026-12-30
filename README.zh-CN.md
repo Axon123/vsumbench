@@ -111,7 +111,7 @@ bench = Bench(
     dataset="tvsum",
     splits="tvsum-canonical-5",  # 谱系标准
     gt_aggregation="mean",  # TVSum 对标注者取平均
-    metrics=("f1", "kendall_tau_gtscore", "spearman_rho_gtscore"),
+    metrics=("f1", "kendall_tau_otani", "spearman_rho_otani"),
     budgets=(0.15,),  # 谱系报告 15%
 )
 bench.register("mine", MyModel())  # 注册并选用，一步完成
@@ -131,13 +131,15 @@ mine = "my_pkg.model:MY_MODEL"   # 是实例，不是类
 ```
 
 ```bash
-vsumm download tvsum
+vsumm download tvsum --annotations
 vsumm eval --dataset tvsum --model mine --splits tvsum-canonical-5 \
-           --metrics f1,kendall_tau_gtscore,spearman_rho_gtscore --budgets 0.15
+           --metrics f1,kendall_tau_otani,spearman_rho_otani --budgets 0.15
 vsumm report runs/               # 扫描 manifest → markdown 对比表
 ```
 
 数据落在 `$VSUM_CACHE_DIR`（默认 `~/.cache/vsumbench`），经 checksum 校验；`--data-root` 可指向本地已有副本离线使用。
+
+[Otani 秩相关指标](docs/protocols/otani-rank.md)使用 TVSum 的原始逐人分数或 SumMe 的逐帧人工入选比例。历史报告可以继续用 `*_gtscore` 指标复算。
 
 ### 原始视频（可选）
 

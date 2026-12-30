@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -11,7 +12,10 @@ from vsumbench.metrics.f1 import F1_METRIC
 from vsumbench.metrics.rank import (
     KENDALL_TAU_GTSCORE_METRIC,
     KENDALL_TAU_METRIC,
+    KENDALL_TAU_OTANI_METRIC,
     SPEARMAN_RHO_GTSCORE_METRIC,
+    SPEARMAN_RHO_OTANI_METRIC,
+    OtaniRankMetric,
     kendall_tau_b,
     spearman_rho,
 )
@@ -326,3 +330,26 @@ class TestScipyAgreement:
         assert np.isnan(spearman_rho(np.ones_like(x), y)) and np.isnan(
             scipy_stats.spearmanr(np.ones_like(x), y).statistic
         )
+
+
+@pytest.mark.parametrize("metric", [KENDALL_TAU_OTANI_METRIC, SPEARMAN_RHO_OTANI_METRIC])
+def test_otani_tvsum_averages_coefficients_after_sampling(metric: OtaniRankMetric) -> None:
+    # 15 perfect rankings and five reversed rankings give (15 - 5) / 20.
+    users: tuple[list[float], ...] = ([1.0, 5.0, 2.0, 5.0, 3.0],) * 15 + (
+        [3.0, 5.0, 2.0, 5.0, 1.0],
+    ) * 5
+    video = replace(make_video(user_scores=users, picks=[0, 2, 4]), dataset="tvsum")
+    predicted = Scores("video_1", np.array([1.0, 0.0, 2.0, 0.0, 3.0]))
+    assert metric.score(predicted, video).tolist() == [0.5]
+    with pytest.raises(ValueError, match="--annotations"):
+        metric.score(predicted, replace(video, user_scores=()))
+
+
+@pytest.mark.parametrize("metric", [KENDALL_TAU_OTANI_METRIC, SPEARMAN_RHO_OTANI_METRIC])
+def test_otani_summe_correlates_against_selection_ratio(metric: OtaniRankMetric) -> None:
+    users = ([1, 1, 0, 0], [1, 0, 1, 0])
+    video = replace(
+        make_video(user_summaries=users, gt_score=[0.0, 0.5, 0.5, 1.0]), dataset="summe"
+    )
+    predicted = Scores("video_1", np.array([1.0, 0.5, 0.5, 0.0]))
+    assert metric.score(predicted, video).tolist() == [1.0]

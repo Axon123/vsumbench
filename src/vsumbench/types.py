@@ -472,8 +472,8 @@ class SummaryMetric(Protocol):
 class RankMetric(Protocol):
     """Compares predicted per-frame scores against per-user ground-truth scores.
 
-    ``score`` returns one float per annotation (length =
-    ``len(video.user_scores)``).
+    ``score`` returns a vector of per-annotation coefficients or one
+    video-level coefficient, as defined by the selected metric.
     """
 
     name: str

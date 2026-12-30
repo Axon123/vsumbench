@@ -109,7 +109,7 @@ bench = Bench(
     dataset="tvsum",
     splits="tvsum-canonical-5",  # the lineage standard
     gt_aggregation="mean",  # TVSum uses the mean across annotators
-    metrics=("f1", "kendall_tau_gtscore", "spearman_rho_gtscore"),
+    metrics=("f1", "kendall_tau_otani", "spearman_rho_otani"),
     budgets=(0.15,),  # the lineage reports 15%
 )
 bench.register("mine", MyModel())  # register + select in one call
@@ -129,13 +129,17 @@ mine = "my_pkg.model:MY_MODEL"   # an instance, not a class
 ```
 
 ```bash
-vsumm download tvsum
+vsumm download tvsum --annotations
 vsumm eval --dataset tvsum --model mine --splits tvsum-canonical-5 \
-           --metrics f1,kendall_tau_gtscore,spearman_rho_gtscore --budgets 0.15
+           --metrics f1,kendall_tau_otani,spearman_rho_otani --budgets 0.15
 vsumm report runs/               # scan manifests → markdown comparison table
 ```
 
 Data lands in `$VSUM_CACHE_DIR` (default `~/.cache/vsumbench`), checksum-verified; `--data-root` points runs at an existing local copy for offline use.
+
+The [Otani rank metrics](docs/protocols/otani-rank.md) use TVSum's original ratings or
+SumMe's frame selection ratios. The legacy `*_gtscore` metrics remain available for
+reproducing earlier reports.
 
 ### Raw video (optional)
 

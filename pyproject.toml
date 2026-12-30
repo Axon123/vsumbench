@@ -66,6 +66,8 @@ f1 = "vsumbench.metrics.f1:F1_METRIC"
 
 [project.entry-points."vsumbench.rank_metrics"]
 kendall_tau = "vsumbench.metrics.rank:KENDALL_TAU_METRIC"
+kendall_tau_otani = "vsumbench.metrics.rank:KENDALL_TAU_OTANI_METRIC"
+spearman_rho_otani = "vsumbench.metrics.rank:SPEARMAN_RHO_OTANI_METRIC"
 kendall_tau_gtscore = "vsumbench.metrics.rank:KENDALL_TAU_GTSCORE_METRIC"
 spearman_rho_gtscore = "vsumbench.metrics.rank:SPEARMAN_RHO_GTSCORE_METRIC"
 

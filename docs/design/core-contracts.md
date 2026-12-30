@@ -128,6 +128,7 @@ class RankMetric(Protocol):
 
 - **每标注一个值**：F1 对每份用户摘要各算一个，Kendall τ 对每份 `user_scores` 各算一个；跨标注如何收缩成报告值（max/mean）是编排层按 `gt_aggregation` 做的事，指标本身永不聚合。（v1.0 契约此处曾误记为「τ 对 20 份 gtscore 各算一个」——canonical h5 只有**一份**聚合 gtscore，逐人重要性分不在其中；v1.4 修正。）
 - **gtscore 参考口径（v1.4）**：`kendall_tau_gtscore` / `spearman_rho_gtscore` 对 `Video.gt_score`（步空间）计算，预测帧分在 `picks` 处采样（§2.2 决策记录）。这是 Zhang et al. 2016 的报告口径，无需逐人数据即可在 tvsum/summe 上运行；两指标返回长度 1 的数组（单份 GT），`gt_aggregation` 收缩为恒等。与逐人版是**并存的协议条目**，不是替代关系。
+- **Otani 口径**：`*_otani` 依据选定指标定义直接返回一个视频级系数，详见 [Otani 协议](../protocols/otani-rank.md)。
 - 指标实现必须带手算用例单测（AGENTS.md 质量门槛）。
 
 ### 3.4 DatasetAdapter

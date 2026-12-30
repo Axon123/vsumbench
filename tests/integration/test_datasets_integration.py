@@ -12,7 +12,7 @@ import pytest
 
 from vsumbench.config import CanonicalSplits
 from vsumbench.data import download as download_mod
-from vsumbench.data.sources import SOURCES
+from vsumbench.data.sources import SOURCES, TVSUM_RATINGS
 from vsumbench.data.splits import build_splits
 from vsumbench.registry import DATASETS
 
@@ -37,13 +37,19 @@ def test_checksum_verifies(dataset: str) -> None:
 
 def test_load_full_dataset(dataset: str) -> None:
     n_videos, user_counts = EXPECTED[dataset]
-    videos = DATASETS.get(dataset).load(download_mod.cache_dir())
+    root = download_mod.cache_dir()
+    videos = DATASETS.get(dataset).load(root)
+    has_ratings = dataset == "tvsum" and (root / TVSUM_RATINGS.filename).is_file()
 
     assert len(videos) == n_videos
     assert [v.video_id for v in videos] == [f"video_{i}" for i in range(1, n_videos + 1)]
     for video in videos:
         assert video.dataset == dataset
-        assert video.fps is None and video.user_scores == ()
+        assert video.fps is None
+        assert len(video.user_scores) == (20 if has_ratings else 0)
+        for scores in video.user_scores:
+            assert scores.shape == (video.n_frames,)
+            assert np.isin(scores, [1, 2, 3, 4, 5]).all()
         assert len(video.user_summaries) in user_counts
         for summary in video.user_summaries:
             assert summary.shape == (video.n_frames,) and summary.dtype == np.bool_

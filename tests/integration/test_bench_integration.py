@@ -13,7 +13,7 @@ import pytest
 
 from vsumbench.bench import Bench
 from vsumbench.data import download as download_mod
-from vsumbench.data.sources import SOURCES
+from vsumbench.data.sources import SOURCES, TVSUM_RATINGS
 from vsumbench.data.splits import canonical_splits
 from vsumbench.reporting.manifest import load_manifest
 
@@ -63,11 +63,14 @@ def test_uniform_canonical_protocol_end_to_end(dataset: str, tmp_path: Path) -> 
     data = result.manifest["data"]
     assert isinstance(data, dict)
     files = data["files"]
-    assert isinstance(files, list) and len(files) == 1
-    first = files[0]
-    assert isinstance(first, dict)
-    assert first["matches_spec"] is True
-    assert first["sha256"] == SOURCES[dataset].files[0].sha256
+    expected = SOURCES[dataset].files
+    if dataset == "tvsum" and (download_mod.cache_dir() / TVSUM_RATINGS.filename).is_file():
+        expected += (TVSUM_RATINGS,)
+    assert isinstance(files, list) and len(files) == len(expected)
+    for file, spec in zip(files, expected, strict=True):
+        assert isinstance(file, dict)
+        assert file["matches_spec"] is True
+        assert file["sha256"] == spec.sha256
 
     # round-trips through the file the CLI/`vsumm report` consume
     reloaded = load_manifest(result.manifest_path)

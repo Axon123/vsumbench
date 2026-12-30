@@ -81,3 +81,14 @@ SOURCES: dict[str, DatasetSpec] = {
         ),
     ),
 }
+
+# Optional original ratings for the TVSum rank protocol.
+TVSUM_RATINGS = FileSpec(
+    filename="ydata-tvsum50.mat",
+    sha256="6a9d2a0cee7f577736cd38ba3cdb746f86635012791eaaec933480ec00eb9d36",
+    size=1_102_132,
+)
+TVSUM_RATINGS_URL = (
+    "https://raw.githubusercontent.com/yalesong/tvsum/"
+    "7bf3fb8ca032f5f4b42e22ba41f5e2490b819f96/matlab/ydata-tvsum50.mat"
+)

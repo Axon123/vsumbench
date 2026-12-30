@@ -1,21 +1,9 @@
 """Rank correlation between predicted scores and ground-truth importance.
 
-Ground truth comes in two shapes, and so do the metrics:
-
-- **Per-user** (``kendall_tau``): one value per ``Video.user_scores`` entry.
-  The canonical eccv16 h5 files carry no per-user importance, so tvsum/summe
-  videos raise until per-user scores are wired in (core contracts §2.2;
-  v0.1+).
-- **Reference protocol** (``kendall_tau_gtscore`` / ``spearman_rho_gtscore``):
-  Zhang et al. (ECCV 2016) — the paper the lineage's τ convention comes
-  from — compare predictions against the h5's aggregated ``gtscore`` in
-  *step* space. That needs no per-user data, so it runs on tvsum/summe
-  today. Rank correlation is invariant to the monotone transforms of any
-  upstream aggregation, which is exactly why the undocumented ``gtscore``
-  pipeline is harmless *here* (it would not be for F1-style overlap).
-  Frame-level predictions are mapped to step space by sampling at
-  ``picks`` — the canonical inverse of the forward-fill expansion, and the
-  regime the lineage models (native step scorers) were evaluated in.
+The generic per-user Kendall metric compares full-frame vectors. The
+``*_gtscore`` metrics use the canonical h5's single aggregated label in
+step space. The ``*_otani`` metrics average TVSum's per-annotator
+correlations and use SumMe's per-frame annotator selection ratio.
 
 Both correlations are tie-corrected (tau-b; average-rank Pearson for rho —
 the ``scipy.stats.kendalltau`` / ``spearmanr`` / MATLAB ``corr`` conventions)
@@ -26,6 +14,7 @@ when undefined (fewer than two samples or a constant side).
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
 import numpy as np
 
@@ -34,7 +23,9 @@ from vsumbench.types import Scores, Video
 __all__ = [
     "KENDALL_TAU_GTSCORE_METRIC",
     "KENDALL_TAU_METRIC",
+    "KENDALL_TAU_OTANI_METRIC",
     "SPEARMAN_RHO_GTSCORE_METRIC",
+    "SPEARMAN_RHO_OTANI_METRIC",
     "KendallTauGtscoreMetric",
     "KendallTauMetric",
     "SpearmanRhoGtscoreMetric",
@@ -113,13 +104,7 @@ def kendall_tau_b(x: np.ndarray, y: np.ndarray) -> float:
 KENDALL_TAU_METRIC = KendallTauMetric()
 
 
-def _step_space_pair(scores: Scores, video: Video) -> tuple[np.ndarray, np.ndarray]:
-    """(predictions sampled at picks, gt_score) in step space.
-
-    Sampling at ``picks`` is the canonical inverse of the forward-fill
-    expansion (models/score_space.py) and reproduces the lineage regime
-    where models score steps natively.
-    """
+def _sample_predictions(scores: Scores, video: Video) -> np.ndarray:
     if scores.video_id != video.video_id:
         raise ValueError(
             f"scores id {scores.video_id!r} does not match video id {video.video_id!r}"
@@ -129,12 +114,22 @@ def _step_space_pair(scores: Scores, video: Video) -> tuple[np.ndarray, np.ndarr
             f"scores have {scores.values.shape[0]} frames but video "
             f"{video.video_id!r} has {video.n_frames}"
         )
+    return scores.values[video.picks] if video.picks is not None else scores.values
+
+
+def _step_space_pair(scores: Scores, video: Video) -> tuple[np.ndarray, np.ndarray]:
+    """(predictions sampled at picks, gt_score) in step space.
+
+    Sampling at ``picks`` is the canonical inverse of the forward-fill
+    expansion (models/score_space.py) and reproduces the lineage regime
+    where models score steps natively.
+    """
+    predicted = _sample_predictions(scores, video)
     if video.gt_score is None:
         raise ValueError(
             f"video {video.video_id!r} carries no gt_score; reference-protocol rank "
             "metrics need the dataset's aggregated importance array"
         )
-    predicted = scores.values[video.picks] if video.picks is not None else scores.values
     if predicted.shape[0] != video.gt_score.shape[0]:
         raise ValueError(
             f"sampling at picks gave {predicted.shape[0]} step scores but gt_score "
@@ -210,3 +205,35 @@ def spearman_rho(x: np.ndarray, y: np.ndarray) -> float:
 
 KENDALL_TAU_GTSCORE_METRIC = KendallTauGtscoreMetric()
 SPEARMAN_RHO_GTSCORE_METRIC = SpearmanRhoGtscoreMetric()
+
+
+class OtaniRankMetric:
+    """One protocol-defined coefficient per video, independent of F1 aggregation."""
+
+    def __init__(self, name: str, correlation: Callable[[np.ndarray, np.ndarray], float]) -> None:
+        self.name = name
+        self._correlation = correlation
+
+    def score(self, scores: Scores, video: Video) -> np.ndarray:
+        predicted = _sample_predictions(scores, video)
+        picks = video.picks if video.picks is not None else slice(None)
+        if video.dataset == "tvsum":
+            if len(video.user_scores) != 20:
+                raise ValueError(
+                    f"TVSum {video.video_id!r} requires 20 original rating arrays; "
+                    "run `vsumm download tvsum --annotations` into the dataset cache"
+                )
+            coefficients = [self._correlation(predicted, row[picks]) for row in video.user_scores]
+            value = float(np.mean(coefficients))
+        elif video.dataset == "summe":
+            if not video.user_summaries:
+                raise ValueError(f"SumMe {video.video_id!r} requires per-user binary summaries")
+            selection_ratio = np.mean([row[picks] for row in video.user_summaries], axis=0)
+            value = self._correlation(predicted, selection_ratio)
+        else:
+            raise ValueError("Otani rank metrics support TVSum and SumMe")
+        return np.array([value], dtype=np.float64)
+
+
+KENDALL_TAU_OTANI_METRIC = OtaniRankMetric("kendall_tau_otani", kendall_tau_b)
+SPEARMAN_RHO_OTANI_METRIC = OtaniRankMetric("spearman_rho_otani", spearman_rho)

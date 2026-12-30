@@ -23,13 +23,14 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
-from vsumbench.data.sources import SOURCES, DatasetSpec, FileSpec
+from vsumbench.data.sources import SOURCES, TVSUM_RATINGS, TVSUM_RATINGS_URL, DatasetSpec, FileSpec
 
 __all__ = [
     "ChecksumError",
     "DownloadError",
     "cache_dir",
     "download_dataset",
+    "download_tvsum_ratings",
     "sha256_of",
     "verify_dataset",
     "verify_file",
@@ -132,6 +133,28 @@ def download_dataset(
     if missing:
         _fetch_from_mirrors(spec, base, targets, missing, say)
     return [targets[f.filename] for f in spec.files]
+
+
+def download_tvsum_ratings(
+    root: Path | None = None, *, report: Callable[[str], None] | None = None
+) -> Path:
+    """Fetch the optional original ratings, with the same cache and checksums."""
+    base = cache_dir(root)
+    base.mkdir(parents=True, exist_ok=True)
+    target = base / TVSUM_RATINGS.filename
+    if target.exists():
+        verify_file(TVSUM_RATINGS, target)
+        return target
+    say = report if report is not None else (lambda _msg: None)
+    try:
+        with tempfile.TemporaryDirectory(prefix=".vsumbench-ratings-", dir=base) as tmp:
+            staged = Path(tmp) / target.name
+            _download_file(TVSUM_RATINGS_URL, staged, say)
+            verify_file(TVSUM_RATINGS, staged)
+            os.replace(staged, target)
+    except OSError as exc:
+        raise DownloadError(f"could not fetch {TVSUM_RATINGS.filename}: {exc}") from exc
+    return target
 
 
 def _spec(name: str) -> DatasetSpec:

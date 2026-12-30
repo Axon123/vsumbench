@@ -58,6 +58,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="cache root (default: $VSUM_CACHE_DIR or ~/.cache/vsumbench)",
     )
 
+    download.add_argument(
+        "--annotations", action="store_true", help="also fetch original TVSum importance ratings"
+    )
+
     download_media = subparsers.add_parser(
         "download-media",
         help="fetch official raw videos and install them under their video_id",
@@ -234,7 +238,11 @@ def _run_download(args: argparse.Namespace) -> int:
     print(f"cache root: {download_mod.cache_dir(root)}")
     print(_DATA_NOTICE)
     try:
+        if args.annotations and args.dataset != "tvsum":
+            raise ValueError("--annotations is available for TVSum")
         paths = download_mod.download_dataset(args.dataset, root=root, report=print)
+        if args.annotations:
+            paths.append(download_mod.download_tvsum_ratings(root, report=print))
     except download_mod.DownloadError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
